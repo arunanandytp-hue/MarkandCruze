@@ -1,0 +1,131 @@
+import type { Metadata } from 'next';
+import Image from 'next/image';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { cache } from 'react';
+import BookNow from '../../../components/book-now';
+import EventGallery from '../../../components/event-gallery';
+import Venue from '../../../components/venue';
+import { isBookingOpen } from '../../../lib/booking';
+import { bookingAvailability } from '../../../lib/booking-data';
+import { razorpaySettings } from '../../../lib/razorpay';
+import { findEvent } from '../../../lib/event-data';
+import { categories, eventCover, facilities } from '../../../lib/event-details';
+import { rupees } from '../../../lib/events';
+
+export const dynamic = 'force-dynamic';
+
+const loadEvent = cache(findEvent);
+const dateTime = new Intl.DateTimeFormat('en-IN', {
+  weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+  hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata',
+});
+
+type EventPageProps = { params: Promise<{ id: string }> };
+
+export async function generateMetadata({ params }: EventPageProps): Promise<Metadata> {
+  const event = await loadEvent((await params).id);
+  if (!event) return {};
+  const title = `${event.name} | Mark & Cruze`;
+  const description = event.description.trim().replace(/\s+/g, ' ').slice(0, 160)
+    || `${event.name} at ${event.venue_name}.`;
+  const cover = eventCover(event);
+  return { title, description, openGraph: { title, description, ...(cover ? { images: [{ url: cover, alt: event.name }] } : {}) } };
+}
+
+export default async function EventPage({ params }: EventPageProps) {
+  const event = await loadEvent((await params).id);
+  if (!event) notFound();
+  const cover = eventCover(event);
+  const price = event.price ? `${rupees.format(event.price)} / slot` : 'Free';
+  const slotsLeft = event.total_slots === null ? null : await bookingAvailability(event.id).catch(() => undefined);
+
+  return (
+    <main className="shell py-7 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:py-10">
+      <header className="mb-6 grid gap-3">
+        <Link href="/#events" className="w-fit text-sm text-muted">← Events</Link>
+        <h1 className="break-words text-3xl sm:text-5xl">{event.name}</h1>
+        <p className="text-muted"><time dateTime={event.event_date}>{dateTime.format(new Date(event.event_date))} IST</time> · {event.venue_name}</p>
+        {event.category && <span className="w-fit rounded-full bg-gold/10 px-3 py-1 text-sm text-gold">{categories[event.category].title}</span>}
+      </header>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="grid min-w-0 gap-8">
+          <div className="relative aspect-video overflow-hidden rounded-2xl bg-linear-to-br from-[#32240b] via-[#171208] to-black">
+            {cover && <Image src={cover} alt={`${event.name} event banner`} fill preload
+              sizes="(min-width: 1248px) 896px, (min-width: 1024px) calc(100vw - 352px), calc(100vw - 2rem)" className="object-cover" />}
+          </div>
+          {event.images.length > 0 && <EventGallery images={event.images} eventName={event.name} />}
+          {event.description && <section className="grid gap-3">
+            <h2 className="text-2xl">About</h2>
+            <p className="whitespace-pre-wrap break-words leading-relaxed text-muted">{event.description}</p>
+          </section>}
+          {event.highlights.length > 0 && <section className="grid gap-3">
+            <h2 className="text-2xl">Highlights</h2>
+            <ul className="grid gap-3 sm:grid-cols-3">
+              {event.highlights.map(({ icon, title, text }, index) => <li className="card min-w-0 space-y-2 break-words p-4" key={index}>
+                <span aria-hidden="true" className="text-2xl">{icon}</span>
+                <h3 className="text-lg">{title}</h3><p className="text-muted">{text}</p>
+              </li>)}
+            </ul>
+          </section>}
+          {event.performers.length > 0 && <section className="grid gap-3">
+            <h2 className="text-2xl">Performers &amp; guests</h2>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {event.performers.map(({ name, role, bio, photo }, index) => <li className="card min-w-0 space-y-2 break-words p-3" key={index}>
+                <div className="relative grid aspect-square place-items-center overflow-hidden rounded-lg bg-gold/10 text-3xl text-gold">
+                  {photo ? <Image src={photo} alt={name} fill sizes="(min-width: 1024px) 280px, (min-width: 640px) 33vw, 50vw" className="object-cover" />
+                    : <span aria-hidden="true">{name.split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join('').toUpperCase()}</span>}
+                </div>
+                <h3 className="text-lg">{name}</h3>
+                {role && <p className="text-sm text-muted">{role}</p>}
+                {bio && <details><summary className="cursor-pointer text-gold">About <span className="sr-only">{name}</span></summary>
+                  <p className="mt-2 whitespace-pre-wrap text-sm text-muted">{bio}</p>
+                </details>}
+              </li>)}
+            </ul>
+          </section>}
+          {(event.facilities.length > 0 || event.facilities_note) && <section className="grid gap-3">
+            <h2 className="text-2xl">Facilities at the event</h2>
+            {event.facilities.length > 0 && <ul className="grid gap-2 sm:grid-cols-2">
+              {event.facilities.map((key) => <li className="card flex gap-2 p-3" key={key}>
+                <span aria-hidden="true">{facilities[key].icon}</span> {facilities[key].label}
+              </li>)}
+            </ul>}
+            {event.facilities_note && <p className="break-words text-muted">{event.facilities_note}</p>}
+          </section>}
+          {event.things_to_know.length > 0 && <section className="grid gap-3">
+            <h2 className="text-2xl">Things to know</h2>
+            <ol className="list-decimal space-y-2 break-words pl-5 text-muted">
+              {event.things_to_know.map((line, index) => <li key={index}>{line}</li>)}
+            </ol>
+          </section>}
+          <section className="grid gap-3">
+            <h2 className="text-2xl">Organized by</h2>
+            <div className="card flex items-center gap-4 p-4">
+              <Image src="/logo.png" width={60} height={60} alt="" className="logo" />
+              <div><p className="font-semibold">Mark &amp; Cruze</p>
+                <a className="text-gold" href="https://www.instagram.com/mark_cruze_3131/">@mark_cruze_3131</a>
+              </div>
+            </div>
+          </section>
+          <Venue event={event} />
+          {event.terms && <details className="card p-4">
+            <summary className="cursor-pointer font-semibold">Terms and conditions</summary>
+            <p className="mt-3 whitespace-pre-wrap break-words text-muted">{event.terms}</p>
+          </details>}
+        </div>
+        <aside aria-label="Booking" className="fixed inset-x-0 bottom-0 z-[1100] flex items-center justify-between gap-3 border-t border-white/10 bg-[#141414] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:sticky lg:top-6 lg:z-auto lg:h-fit lg:flex-col lg:items-start lg:rounded-xl lg:border lg:p-5">
+          <div className="min-w-0">
+            <p className="font-bold text-gold">{price}</p>
+            <p className="mt-1 hidden break-words text-muted lg:block">{event.venue_name}</p>
+            {event.gates_open && <p className="mt-1 hidden break-words text-sm text-muted lg:block">{event.gates_open}</p>}
+            {typeof slotsLeft === 'number' && slotsLeft > 0 && <p className="mt-1 text-sm">{slotsLeft} {slotsLeft === 1 ? 'slot' : 'slots'} left</p>}
+          </div>
+          <BookNow event={{ id: event.id, name: event.name, price: event.price, date: event.event_date }}
+            initiallyOpen={isBookingOpen(event.event_date)} slotsLeft={slotsLeft ?? null}
+            paymentsConfigured={Boolean(razorpaySettings())} availabilityError={slotsLeft === undefined} />
+        </aside>
+      </div>
+    </main>
+  );
+}

@@ -1,0 +1,8 @@
+node_modules/
+.next/
+.mark-cruze-git/
+.DS_Store
+.env*
+!.env.example
+next-env.d.ts
+*.tsbuildinfo
