@@ -19,7 +19,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <header className="site-header border-b border-white/10">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6 lg:px-10">
-            <Link href="/" aria-label="Mark & Cruze home" className="text-base font-extrabold tracking-tight sm:text-xl">
+            <Link href="/" aria-label="Mark & Cruze home" className="inline-flex items-center gap-2.5 text-base font-extrabold tracking-tight sm:text-xl">
+              <Image src="/logo.png" width={56} height={42} alt="" className="logo h-auto w-11 shrink-0 sm:w-14" />
               MARK &amp; CRUZE
             </Link>
             <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-4 text-sm sm:gap-6">
