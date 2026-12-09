@@ -41,11 +41,14 @@ export default async function EventPage({ params }: EventPageProps) {
   const slotsLeft = event.total_slots === null ? null : await bookingAvailability(event.id).catch(() => undefined);
 
   return (
-    <main className="shell py-7 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:py-10">
-      <header className="event-detail-heading mb-7 grid gap-4 rounded-2xl border border-white/10 p-5 sm:p-8">
+    <main className="shell event-detail-page py-7 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:py-10">
+      <header className="event-detail-heading mb-7 grid gap-3 rounded-2xl border border-white/10 p-5 sm:p-8">
         <Link href="/#events" className="w-fit text-sm text-muted">← Events</Link>
-        <h1 className="break-words text-4xl leading-tight sm:text-5xl lg:text-6xl">{event.name}</h1>
-        <p className="text-muted"><time dateTime={event.event_date}>{dateTime.format(new Date(event.event_date))} IST</time> · {event.venue_name}</p>
+        <h1 className="min-w-0 [overflow-wrap:anywhere] text-[1.75rem] leading-tight tracking-tight sm:text-[2rem] lg:text-[2.375rem] xl:text-[2.75rem]">{event.name}</h1>
+        <p className="flex flex-col gap-x-3 gap-y-1 text-[0.9375rem] font-medium text-muted sm:flex-row sm:flex-wrap sm:text-base">
+          <time dateTime={event.event_date}>{dateTime.format(new Date(event.event_date))} IST</time>
+          <span className="min-w-0 [overflow-wrap:anywhere] sm:before:mr-3 sm:before:content-['·']">{event.venue_name}</span>
+        </p>
         {event.category && <span className="w-fit rounded-full bg-gold/10 px-3 py-1 text-sm text-gold">{categories[event.category].title}</span>}
       </header>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
@@ -57,7 +60,7 @@ export default async function EventPage({ params }: EventPageProps) {
           {event.images.length > 0 && <EventGallery images={event.images} eventName={event.name} />}
           {event.description && <section className="grid gap-3">
             <h2 className="text-2xl">About</h2>
-            <p className="whitespace-pre-wrap break-words leading-relaxed text-muted">{event.description}</p>
+            <p className="max-w-[68ch] whitespace-pre-wrap break-words text-base leading-7 text-muted">{event.description}</p>
           </section>}
           {event.highlights.length > 0 && <section className="grid gap-3">
             <h2 className="text-2xl">Highlights</h2>
@@ -111,12 +114,12 @@ export default async function EventPage({ params }: EventPageProps) {
           <Venue event={event} />
           {event.terms && <details className="card p-4">
             <summary className="cursor-pointer font-semibold">Terms and conditions</summary>
-            <p className="mt-3 whitespace-pre-wrap break-words text-muted">{event.terms}</p>
+            <p className="mt-3 max-w-[68ch] whitespace-pre-wrap break-words text-base leading-7 text-muted">{event.terms}</p>
           </details>}
         </div>
         <aside aria-label="Booking" className="fixed inset-x-0 bottom-0 z-[1100] booking-panel flex items-center justify-between gap-3 border-t border-white/10 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:sticky lg:top-6 lg:z-auto lg:h-fit lg:flex-col lg:items-start lg:rounded-xl lg:border lg:p-5">
           <div className="min-w-0">
-            <p className="font-bold text-gold">{price}</p>
+            <p className="text-[1.375rem] leading-tight font-semibold text-gold lg:text-2xl">{price}</p>
             <p className="mt-1 hidden break-words text-muted lg:block">{event.venue_name}</p>
             {event.gates_open && <p className="mt-1 hidden break-words text-sm text-muted lg:block">{event.gates_open}</p>}
             {typeof slotsLeft === 'number' && slotsLeft > 0 && <p className="mt-1 text-sm">{slotsLeft} {slotsLeft === 1 ? 'slot' : 'slots'} left</p>}
