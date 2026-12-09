@@ -26,9 +26,13 @@ export default async function BookingPage({ params }: { params: Promise<{ public
   if (!event) notFound();
   return (
     <main className="shell grid gap-6 py-12">
-      <h1 className="text-4xl">Booking confirmed</h1>
-      <p>{event.name} · {eventDate.format(new Date(event.event_date))}</p>
-      <p>{booking.booking_ref} · {booking.slots} {booking.slots === 1 ? 'slot' : 'slots'}</p>
+      <header className="event-detail-heading grid gap-3 rounded-2xl border border-white/10 p-6 sm:p-9">
+        <h1 className="text-4xl sm:text-5xl">Booking confirmed</h1>
+        <p className="text-lg text-muted">{event.name} · {eventDate.format(new Date(event.event_date))}</p>
+        <p className="mt-2 border-t border-dashed border-gold/30 pt-4 font-semibold text-gold">
+          {booking.booking_ref} · {booking.slots} {booking.slots === 1 ? 'slot' : 'slots'}
+        </p>
+      </header>
       <Venue event={event} />
     </main>
   );

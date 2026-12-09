@@ -1,4 +1,4 @@
-export const BOOKING_CUTOFF_HOURS = 24;
+export const BOOKING_CUTOFF_HOURS = 1;
 export const MAX_BOOKING_SLOTS = 10;
 
 export function isBookingOpen(eventDate: string, now = new Date()) {

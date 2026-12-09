@@ -5,7 +5,7 @@ import { privilegedDataClient } from '../../../../lib/supabase/data';
 
 const reservationErrors: Record<string, [string, number]> = {
   event_not_found: ['This event could not be found.', 404],
-  booking_closed: ['Booking closed. Bookings close 24 hours before the event.', 409],
+  booking_closed: ['Booking closed. Bookings close one hour before the event.', 409],
   insufficient_slots: ['Not enough slots are available. Select fewer slots or refresh the event page.', 409],
   invalid_slots: ['Select between 1 and 10 slots.', 400],
   payments_unconfigured: ['Payments are not configured yet', 503],

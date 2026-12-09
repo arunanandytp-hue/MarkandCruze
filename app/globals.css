@@ -53,3 +53,51 @@ a:hover { color: var(--color-gold); }
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
+
+.site-header { background: #10100f; }
+.site-footer { background: #10100f; }
+.featured-frame {
+  border-radius: 1.25rem;
+  background: radial-gradient(ellipse at 5% 0%, #352711 0%, #181613 42%, #10100f 83%);
+}
+.featured-brand {
+  border-bottom: 1px solid #e8b92330;
+  background: #10100f40;
+}
+.featured-art { border-top: 1px solid #ffffff12; }
+.photo-control { background: #10100fe8; }
+.event-poster {
+  border-radius: 1rem;
+  background: #181715;
+}
+.event-poster:focus-within { border-color: #e8b92380; }
+.button.poster-link {
+  border: 1px solid #e8b92366;
+  background: #e8b92312;
+  color: var(--color-gold);
+}
+.button.poster-link:hover {
+  background: var(--color-gold);
+  color: #0a0a0a;
+}
+.event-detail-heading {
+  background: radial-gradient(ellipse at 15% 0%, #352711, #181613 70%);
+}
+.booking-panel { background: #181613; }
+
+@media (min-width: 768px) {
+  .featured-art { border-top: 0; border-left: 1px solid #ffffff12; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .event-poster { transition: border-color 180ms ease, translate 180ms ease; }
+  .event-poster-image { transition: scale 250ms ease; }
+}
+
+@media (hover: hover) {
+  .event-poster:hover { border-color: #e8b92380; }
+  @media (prefers-reduced-motion: no-preference) {
+    .event-poster:hover { translate: 0 -3px; }
+    .event-poster:hover .event-poster-image { scale: 1.035; }
+  }
+}

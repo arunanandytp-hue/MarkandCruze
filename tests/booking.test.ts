@@ -45,12 +45,12 @@ afterEach(() => {
 });
 
 describe('booking rules', () => {
-  test('closes precisely 24 hours before the event', () => {
+  test('closes precisely one hour before the event', () => {
     const event = '2027-01-02T12:00:00Z';
     expect(isBookingOpen(event, new Date('2026-12-30T12:00:00Z'))).toBe(true);
-    expect(isBookingOpen(event, new Date('2027-01-01T11:59:59.999Z'))).toBe(true);
-    expect(isBookingOpen(event, new Date('2027-01-01T12:00:00Z'))).toBe(false);
-    expect(isBookingOpen(event, new Date('2027-01-01T12:00:01Z'))).toBe(false);
+    expect(isBookingOpen(event, new Date('2027-01-02T10:59:59.999Z'))).toBe(true);
+    expect(isBookingOpen(event, new Date('2027-01-02T11:00:00Z'))).toBe(false);
+    expect(isBookingOpen(event, new Date('2027-01-02T11:00:01Z'))).toBe(false);
     expect(isBookingOpen(event, new Date('2027-01-03T00:00:00Z'))).toBe(false);
   });
 
@@ -79,7 +79,7 @@ describe('create order', () => {
     expect(await response.json()).toMatchObject({ amount: 149700, currency: 'INR', orderId: 'order_abc' });
     expect(client.rpc).toHaveBeenCalledWith('reserve_event_booking', {
       p_event_id: token, p_name: input.name, p_email: input.email, p_phone: '+919876543210',
-      p_slots: 3, p_cutoff_hours: 24, p_payments_configured: true,
+      p_slots: 3, p_cutoff_hours: 1, p_payments_configured: true,
     });
     expect(JSON.parse(network.mock.calls[0][1].body)).toMatchObject({ amount: 149700, receipt: 'MC-REF' });
   });

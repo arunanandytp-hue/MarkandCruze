@@ -42,15 +42,15 @@ export default async function EventPage({ params }: EventPageProps) {
 
   return (
     <main className="shell py-7 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:py-10">
-      <header className="mb-6 grid gap-3">
+      <header className="event-detail-heading mb-7 grid gap-4 rounded-2xl border border-white/10 p-5 sm:p-8">
         <Link href="/#events" className="w-fit text-sm text-muted">← Events</Link>
-        <h1 className="break-words text-3xl sm:text-5xl">{event.name}</h1>
+        <h1 className="break-words text-4xl leading-tight sm:text-5xl lg:text-6xl">{event.name}</h1>
         <p className="text-muted"><time dateTime={event.event_date}>{dateTime.format(new Date(event.event_date))} IST</time> · {event.venue_name}</p>
         {event.category && <span className="w-fit rounded-full bg-gold/10 px-3 py-1 text-sm text-gold">{categories[event.category].title}</span>}
       </header>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="grid min-w-0 gap-8">
-          <div className="relative aspect-video overflow-hidden rounded-2xl bg-linear-to-br from-[#32240b] via-[#171208] to-black">
+          <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-linear-to-br from-[#32240b] via-[#171208] to-black">
             {cover && <Image src={cover} alt={`${event.name} event banner`} fill preload
               sizes="(min-width: 1248px) 896px, (min-width: 1024px) calc(100vw - 352px), calc(100vw - 2rem)" className="object-cover" />}
           </div>
@@ -114,7 +114,7 @@ export default async function EventPage({ params }: EventPageProps) {
             <p className="mt-3 whitespace-pre-wrap break-words text-muted">{event.terms}</p>
           </details>}
         </div>
-        <aside aria-label="Booking" className="fixed inset-x-0 bottom-0 z-[1100] flex items-center justify-between gap-3 border-t border-white/10 bg-[#141414] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:sticky lg:top-6 lg:z-auto lg:h-fit lg:flex-col lg:items-start lg:rounded-xl lg:border lg:p-5">
+        <aside aria-label="Booking" className="fixed inset-x-0 bottom-0 z-[1100] booking-panel flex items-center justify-between gap-3 border-t border-white/10 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:sticky lg:top-6 lg:z-auto lg:h-fit lg:flex-col lg:items-start lg:rounded-xl lg:border lg:p-5">
           <div className="min-w-0">
             <p className="font-bold text-gold">{price}</p>
             <p className="mt-1 hidden break-words text-muted lg:block">{event.venue_name}</p>

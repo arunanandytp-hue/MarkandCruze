@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { eventDate, rupees, type EventCardData } from '../lib/events';
 
-const rotationDelay = 2000;
+const rotationDelay = 4000;
 const reducedMotion = '(prefers-reduced-motion: reduce)';
 
 function subscribeToMotionPreference(callback: () => void) {
@@ -24,21 +24,29 @@ function EventPhotos({ event }: { event: EventCardData }) {
   }
 
   return (
-    <div className="relative order-first min-h-32 bg-black sm:order-none sm:min-h-60"
+    <div className="featured-art relative order-first aspect-[64/27] bg-black md:order-none md:aspect-auto md:min-h-64"
       role="group" aria-label={`Photos for ${event.name}`}>
       <Link href={`/events/${event.id}`} aria-label={`View ${event.name}`} className="absolute inset-0">
-        <Image key={current} src={event.images[current]} alt="" fill unoptimized className="event-photo-enter object-contain" />
+        <Image key={current} src={event.images[current]} alt="" fill unoptimized className="event-photo-enter object-cover object-center" />
       </Link>
       {count > 1 && (
-        <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2">
-          <button type="button" className="card size-11 text-xl" aria-label="Previous photo"
-            onClick={() => movePhoto(-1)}>‹</button>
-          <span className="rounded-full bg-black px-3 py-1 text-sm tabular-nums" role="status">
-            Photo {current + 1} of {count}
-          </span>
-          <button type="button" className="card size-11 text-xl" aria-label="Next photo"
-            onClick={() => movePhoto(1)}>›</button>
-        </div>
+        <>
+          <div className="absolute inset-x-2 bottom-2 flex items-center justify-between gap-2">
+            <button type="button" className="card photo-control size-11 text-xl" aria-label="Previous photo"
+              onClick={() => movePhoto(-1)}>‹</button>
+            <button type="button" className="card photo-control size-11 text-xl" aria-label="Next photo"
+              onClick={() => movePhoto(1)}>›</button>
+          </div>
+          <div className="absolute inset-x-12 bottom-0 flex flex-wrap justify-center" role="group" aria-label="Choose a photo">
+            {event.images.map((_, index) => (
+              <button key={index} type="button" className="grid size-6 shrink-0 place-items-center rounded-full"
+                aria-label={`Show photo ${index + 1} of ${count}`} aria-current={index === current ? 'true' : undefined}
+                onClick={() => setPhoto(index)}>
+                <span className={`size-1.5 rounded-full ring-1 ring-black/70 ${index === current ? 'bg-gold' : 'bg-white/70'}`} />
+              </button>
+            ))}
+          </div>
+        </>
       )}
     </div>
   );
@@ -62,29 +70,25 @@ export default function EventSlideshow({ events, children }: { events: EventCard
     return () => window.clearTimeout(timer);
   }, [index, events.length, rotating]);
 
-  function move(offset: number) {
-    setIndex((previous) => (previous + offset + events.length) % events.length);
-  }
-
   return (
-    <section className="shell pt-3" aria-label="Upcoming event slideshow" aria-roledescription="carousel"
+    <section className="shell pt-5 sm:pt-7" aria-label="Upcoming event slideshow" aria-roledescription="carousel"
       onFocusCapture={(event) => {
         if (event.target !== event.currentTarget.querySelector('[data-rotation-control]')
           && !event.currentTarget.contains(event.relatedTarget)) setAutoplay(false);
       }}>
       <div
         onMouseEnter={() => setHovering(true)} onMouseLeave={() => setHovering(false)}
-        className="card relative overflow-hidden bg-gradient-to-br from-[#2d210c] to-[#141414]">
+        className="featured-frame card relative overflow-hidden">
         {children}
-        <div aria-live={rotating ? 'off' : 'polite'} key={event.id} className="event-slide-enter grid sm:grid-cols-[minmax(0,1fr)_minmax(0,42%)]">
-          <div className="flex min-w-0 flex-col items-start justify-center gap-3 p-5 sm:min-h-60 sm:p-8">
-            <time dateTime={event.event_date} className="text-sm font-semibold text-gold">
+        <div aria-live={rotating ? 'off' : 'polite'} key={event.id} className="event-slide-enter grid md:grid-cols-[minmax(0,1fr)_minmax(0,53%)]">
+          <div className="flex min-w-0 flex-col items-start justify-center gap-2 p-4 sm:px-6 lg:px-10 lg:py-5">
+            <time dateTime={event.event_date} className="rounded-full border border-gold/25 bg-gold/10 px-3 py-1 text-sm font-semibold text-gold">
               {eventDate.format(new Date(event.event_date))}
             </time>
-            <h2 className="line-clamp-3 break-words text-2xl leading-tight sm:text-4xl">{event.name}</h2>
+            <h2 className="break-words text-2xl leading-[1.08] sm:text-3xl lg:text-4xl">{event.name}</h2>
             <p className="line-clamp-2 text-muted">{event.venue_name}</p>
             <p>{event.price ? `${rupees.format(event.price)} / slot` : 'Free'}{event.slots_left === 0 && ' · Sold out'}</p>
-            <Link className="button mt-1" href={`/events/${event.id}`}>View event</Link>
+            <Link className="button mt-2" href={`/events/${event.id}`}>View event</Link>
           </div>
           {event.images.length > 0 && <EventPhotos key={event.id} event={event} />}
         </div>
@@ -94,17 +98,8 @@ export default function EventSlideshow({ events, children }: { events: EventCard
         )}
       </div>
       {events.length > 1 && (
-        <div className="mt-2 flex items-center justify-between gap-3">
-          <button className="card inline-flex size-11 items-center justify-center text-xl" type="button"
-            aria-label="Previous event" onClick={() => move(-1)}>‹</button>
-          <div className="flex items-center gap-3">
-            <p className="text-sm tabular-nums text-muted" aria-live={rotating ? 'off' : 'polite'}>{current + 1} of {events.length}</p>
-            <button className="card min-h-11 px-3 text-sm" type="button" data-rotation-control
-              onClick={() => setAutoplay(!playing)}>{playing ? 'Pause' : 'Play'}</button>
-          </div>
-          <button className="card inline-flex size-11 items-center justify-center text-xl" type="button"
-            aria-label="Next event" onClick={() => move(1)}>›</button>
-        </div>
+        <button className="card sr-only min-h-11 px-3 text-sm focus:not-sr-only" type="button" data-rotation-control
+          onClick={() => setAutoplay(!playing)}>{playing ? 'Pause featured events' : 'Play featured events'}</button>
       )}
     </section>
   );

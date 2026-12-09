@@ -7,10 +7,5 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
   await requireAdmin();
   const event = await findEvent((await params).id);
   if (!event) notFound();
-  return (
-    <main className="shell py-12">
-      <h1 className="mb-6 text-3xl">Edit event</h1>
-      <EventForm event={event} />
-    </main>
-  );
+  return <EventForm key={event.id} event={event} />;
 }
