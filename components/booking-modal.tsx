@@ -180,19 +180,19 @@ export default function BookingModal({ event, slotsLeft, dialog, trigger, paymen
   const price = rupees.format(event.price);
   return (
     <dialog ref={dialog} aria-labelledby="booking-title"
-      className="card m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto p-5 text-white backdrop:bg-black/75"
+      className="booking-dialog m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl border p-5 shadow-2xl backdrop:bg-black/65 sm:p-6"
       onCancel={(event) => { if (active.current) event.preventDefault(); }}
       onClose={() => { if (!active.current) trigger.current?.focus(); }}>
       <form className="grid gap-4" noValidate onSubmit={submit}>
         <header className="flex items-start justify-between gap-4">
-          <h2 id="booking-title" className="text-2xl">Book slots</h2>
+          <h2 id="booking-title" className="text-2xl">Book tickets</h2>
           <button type="button" className="card px-3 py-2" disabled={pending} onClick={() => dialog.current?.close()}>Close</button>
         </header>
         <p className="break-words text-muted">{event.name}</p>
         <fieldset className="grid gap-3" disabled={pending || Boolean(paymentAttempt) || missingKeys}>
-          <label className="grid gap-1">Full name<input className="card p-2" name="name" autoComplete="name" required maxLength={80} /></label>
-          <label className="grid gap-1">Email<input className="card p-2" name="email" type="email" autoComplete="email" required maxLength={254} /></label>
-          <label className="grid gap-1">Phone<input className="card p-2" name="phone" type="tel" autoComplete="tel" required placeholder="+91" /></label>
+          <label className="grid gap-1">Full name<input className="discovery-field" name="name" autoComplete="name" required maxLength={80} /></label>
+          <label className="grid gap-1">Email<input className="discovery-field" name="email" type="email" autoComplete="email" required maxLength={254} /></label>
+          <label className="grid gap-1">Phone<input className="discovery-field" name="phone" type="tel" autoComplete="tel" required placeholder="+91" /></label>
           <div className="flex items-center justify-between gap-3">
             <span>Slots</span>
             <div className="flex items-center gap-3">
@@ -202,10 +202,10 @@ export default function BookingModal({ event, slotsLeft, dialog, trigger, paymen
             </div>
           </div>
         </fieldset>
-        <p className="font-semibold text-gold" aria-live="polite">
+        <p className="font-semibold text-[#674b13]" aria-live="polite">
           {event.price ? `${price} × ${slots} ${slots === 1 ? 'slot' : 'slots'} = ${rupees.format(event.price * slots)} total` : 'Free'}
         </p>
-        {(missingKeys || message) && <p role="alert">{missingKeys ? 'Payments are not configured yet' : message}</p>}
+        {(missingKeys || message) && <p role="alert" className="rounded-lg bg-red-100 p-3 text-sm text-red-900">{missingKeys ? 'Payments are not configured yet' : message}</p>}
         <button type="submit" className="button disabled:opacity-60" disabled={pending || missingKeys}>
           {pending ? 'Please wait…' : paymentAttempt ? 'Verify payment again' : event.price ? 'Continue to payment' : 'Confirm booking'}
         </button>

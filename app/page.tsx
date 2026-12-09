@@ -7,23 +7,25 @@ import EventSlideshow from '../components/event-slideshow';
 import { categories, eventCover, isCategory } from '../lib/event-details';
 import { listEvents } from '../lib/event-data';
 
+const discoveryDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' });
+
 export const dynamic = 'force-dynamic';
 
-function EventCard({ event }: { event: EventCardData }) {
+function EventCard({ event, compact }: { event: EventCardData; compact: boolean }) {
   const cover = eventCover(event);
   const soldOut = event.slots_left === 0;
   return (
     <article className="event-poster card flex min-w-0 flex-col overflow-hidden">
-      <div className="relative aspect-video overflow-hidden bg-black">
+      <div className={`relative aspect-video overflow-hidden ${cover ? 'photo-blend' : 'bg-black'}`}>
         <Image src={cover ?? '/logo.png'} alt={cover ? `${event.name} event cover` : ''} fill
-          sizes="208px"
+          sizes={`(min-width: 1024px) ${compact ? '25vw' : '33vw'}, (min-width: 640px) 50vw, 100vw`}
           className={cover ? 'event-poster-image object-cover' : 'object-contain p-5'} />
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 p-3">
+      <div className="flex flex-1 flex-col gap-2 p-4 sm:p-5">
         {event.category && <span className="w-fit rounded-full bg-gold/10 px-3 py-1 text-xs text-gold">{categories[event.category].title}</span>}
-        <h3 className="break-words text-lg leading-tight">{event.name}</h3>
-        <div className="grid gap-0.5 text-sm">
-          <time dateTime={event.event_date} className="font-semibold text-gold">{eventDate.format(new Date(event.event_date))}</time>
+        <h3 className="break-words text-xl leading-tight">{event.name}</h3>
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+          <time dateTime={event.event_date} className="font-semibold">{eventDate.format(new Date(event.event_date))}</time>
           <p className="text-muted">{event.venue_name}</p>
         </div>
         <p className="font-semibold">{event.price ? `${rupees.format(event.price)} / slot` : 'Free'}</p>
@@ -38,45 +40,57 @@ function EventCard({ event }: { event: EventCardData }) {
   );
 }
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ category?: string | string[] }> }) {
-  const requestedCategory = (await searchParams).category;
+export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const { category: requestedCategory, q, date } = await searchParams;
   const category = isCategory(requestedCategory) ? requestedCategory : undefined;
+  const query = typeof q === 'string' ? q.trim().slice(0, 100) : '';
+  const selectedDate = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : '';
   const { data, error } = await listEvents();
   const events = upcomingEvents((data ?? []).map((event) => ({ ...event, slots_left: event.total_slots === 0 ? 0 : null })));
-  const filtered = upcomingEvents(events, new Date(), category);
-  const headline = (
-    <header className="featured-brand px-5 py-3.5 sm:px-8 lg:px-10">
-      <h1 className="text-2xl leading-tight sm:text-3xl">Beyond Events. We Create Experiences.</h1>
-      <p className="mt-2 text-sm text-muted">From the starting line to the last dance, we bring people together.</p>
-    </header>
-  );
+  const filtered = upcomingEvents(events, new Date(), category).filter((event) => {
+    const searchable = [event.name, event.venue_name, event.category && categories[event.category].title]
+      .filter(Boolean).join(' ').toLocaleLowerCase('en-IN');
+    return searchable.includes(query.toLocaleLowerCase('en-IN'))
+      && (!selectedDate || discoveryDate.format(new Date(event.event_date)) === selectedDate);
+  });
+  const compact = filtered.length > 3;
   return (
-    <main>
-      {events.length > 0 ? <EventSlideshow events={events}>{headline}</EventSlideshow>
-        : <section className="shell pt-3">{headline}</section>}
-      <section id="events" className="shell scroll-mt-20 py-8 sm:py-10">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-          <h2 className="text-[1.6875rem] leading-tight sm:text-4xl">Upcoming Events</h2>
-          <nav aria-label="Filter upcoming events by category" className="flex flex-wrap gap-2">
-            {[[undefined, 'All'], ...Object.entries(categories).map(([key, value]) => [key, value.filter])].map(([key, label]) => (
-              <Link key={label} href={key ? `/?category=${key}#events` : '/#events'}
-                aria-current={key === category ? 'true' : undefined}
-                className={`rounded-full border px-4 py-2.5 text-sm ${key === category ? 'border-gold bg-gold text-black hover:text-black' : 'border-white/20 bg-white/5 text-muted'}`}>
-                {label}
-              </Link>
-            ))}
-          </nav>
-        </div>
+    <main className="event-discovery">
+      <h1 className={events.length ? 'sr-only' : 'shell py-10 text-3xl'}>Beyond Events. We Create Experiences.</h1>
+      {events.length > 0 && <EventSlideshow events={events} />}
+      <section id="events" className="discovery-surface w-full scroll-mt-20 px-4 py-8 sm:px-6 sm:py-10 lg:px-10" aria-labelledby="upcoming-events">
+        <h2 id="upcoming-events" className="text-3xl tracking-tight sm:text-4xl">Upcoming events</h2>
+        <form action="/#events" className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_minmax(0,14rem)_auto]" role="search">
+          <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+            Search
+            <input className="discovery-field" name="q" type="search" defaultValue={query} maxLength={100} placeholder="Search by event or venue" />
+          </label>
+          <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+            Date
+            <input className="discovery-field" name="date" type="date" defaultValue={selectedDate} />
+          </label>
+          <label className="grid min-w-0 gap-1.5 text-sm font-medium">
+            Category
+            <select className="discovery-field" name="category" defaultValue={category ?? ''}>
+              <option value="">All categories</option>
+              {Object.entries(categories).map(([key, value]) => <option key={key} value={key}>{value.filter}</option>)}
+            </select>
+          </label>
+          <div className="flex items-end gap-3">
+            <button className="button" type="submit">Find events</button>
+            {(query || selectedDate || category) && <Link href="/#events" className="py-3 text-sm underline">Clear</Link>}
+          </div>
+        </form>
         {filtered.length > 0 ? (
-          <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(min(100%,10rem),13rem))] gap-4 max-[479px]:grid-cols-2 max-[479px]:gap-3">
-            {filtered.map((event) => <EventCard key={event.id} event={event} />)}
+          <div className={`mt-6 grid gap-4 sm:grid-cols-2 ${compact ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+            {filtered.map((event) => <EventCard key={event.id} event={event} compact={compact} />)}
           </div>
         ) : (
-          <p className="card mt-6 p-8 text-muted">{error ? 'Upcoming events are temporarily unavailable.' : 'No upcoming events in this category yet.'}</p>
+          <p className="card mt-6 p-8 text-muted">{error ? 'Upcoming events are temporarily unavailable.' : 'No upcoming events match these filters.'}</p>
         )}
       </section>
-      <section className="shell py-8 sm:py-12" aria-labelledby="about-mark-and-cruze">
-        <div className="grid gap-6 rounded-2xl border border-white/10 bg-linear-to-br from-[#251c10] via-[#171511] to-[#141414] p-6 sm:p-9 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-10">
+      <section className="w-full py-8 sm:py-12" aria-labelledby="about-mark-and-cruze">
+        <div className="grid gap-6 border-y border-white/10 bg-linear-to-br from-[#251c10] via-[#171511] to-[#141414] px-4 py-6 sm:px-6 sm:py-9 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-10 lg:px-10">
           <div className="grid content-start gap-4 border-b border-gold/25 pb-5 lg:border-r lg:border-b-0 lg:pr-8 lg:pb-0">
             <h2 id="about-mark-and-cruze" className="text-balance text-3xl leading-tight sm:text-4xl">We Bring People Together Through Experiences.</h2>
             <p className="text-sm font-semibold italic leading-relaxed text-gold sm:text-base">One vision. Every experience. Unforgettable moments.</p>

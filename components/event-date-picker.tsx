@@ -55,7 +55,7 @@ export default function EventDatePicker({ value, onChange }: { value: string; on
         </svg>
       </button>
       <dialog ref={dialog} aria-labelledby={titleId} onClose={() => trigger.current?.focus()}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-auto rounded-2xl border border-white/15 bg-[#191713] p-4 text-white shadow-2xl backdrop:bg-black/65 sm:p-5">
+        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-auto rounded-2xl border border-[#ded5c8] bg-[#fffaf4] p-4 text-[#171511] shadow-2xl backdrop:bg-black/65 sm:p-5">
         <div className="mb-4 flex items-center justify-between gap-2">
           <h2 id={titleId} className="text-xl">Choose date and time</h2>
           <button type="button" autoFocus className="card size-10 text-xl" aria-label="Close calendar" onClick={() => dialog.current?.close()}>×</button>
@@ -74,24 +74,24 @@ export default function EventDatePicker({ value, onChange }: { value: string; on
             const chosen = date === iso;
             return <button key={day} type="button" aria-label={dayLabel.format(new Date(iso + 'T00:00:00Z'))}
               aria-pressed={chosen} aria-current={iso === today ? 'date' : undefined} onClick={() => setDate(iso)}
-              className={`min-h-9 rounded-lg text-sm ${chosen ? 'bg-gold font-semibold text-black' : iso === today ? 'border border-gold/60 text-gold hover:bg-white/10' : 'hover:bg-white/10'}`}>
+              className={`min-h-9 rounded-lg text-sm ${chosen ? 'bg-gold font-semibold text-black' : iso === today ? 'border border-gold/60 text-gold hover:bg-gold/15' : 'hover:bg-gold/15'}`}>
               {day}
             </button>;
           })}
         </div>
-        <div className="mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-4">
+        <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[#ded5c8] pt-4">
           <label className="grid gap-1 text-sm text-muted">Hour
-            <select value={hour} onChange={(event) => setHour(event.target.value)} className="card min-h-10 p-2 text-white">
+            <select value={hour} onChange={(event) => setHour(event.target.value)} className="card min-h-10 p-2">
               {Array.from({ length: 12 }, (_, index) => <option key={index}>{index + 1}</option>)}
             </select>
           </label>
           <label className="grid gap-1 text-sm text-muted">Minute
-            <select value={minute} onChange={(event) => setMinute(event.target.value)} className="card min-h-10 p-2 text-white">
+            <select value={minute} onChange={(event) => setMinute(event.target.value)} className="card min-h-10 p-2">
               {Array.from({ length: 60 }, (_, index) => <option key={index}>{pad(index)}</option>)}
             </select>
           </label>
           <label className="grid gap-1 text-sm text-muted">Period (IST)
-            <select value={period} onChange={(event) => setPeriod(event.target.value)} className="card min-h-10 p-2 text-white">
+            <select value={period} onChange={(event) => setPeriod(event.target.value)} className="card min-h-10 p-2">
               <option>AM</option><option>PM</option>
             </select>
           </label>

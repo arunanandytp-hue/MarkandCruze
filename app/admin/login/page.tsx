@@ -19,12 +19,12 @@ export default async function AdminLogin({
           <label className="grid gap-2">
             Email
             <input type="email" name="email" autoComplete="username" required maxLength={254}
-              className="rounded border border-white/20 bg-black px-3 py-2" />
+              className="discovery-field" />
           </label>
           <label className="grid gap-2">
             Password
             <input type="password" name="password" autoComplete="current-password" required maxLength={1024}
-              className="rounded border border-white/20 bg-black px-3 py-2" />
+              className="discovery-field" />
           </label>
           <button className="button mt-2" type="submit">Sign in</button>
         </form>

@@ -18,16 +18,18 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className={`${inter.variable} ${playfair.variable}`}>
       <body>
         <header className="site-header border-b border-white/10">
-          <div className="shell flex flex-wrap items-center justify-between gap-3 py-4">
-            <Link href="/" aria-label="Mark & Cruze home">
-              <Image src="/logo.png" width={60} height={60} alt="Mark & Cruze" className="logo" />
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6 lg:px-10">
+            <Link href="/" aria-label="Mark & Cruze home" className="text-base font-extrabold tracking-tight sm:text-xl">
+              MARK &amp; CRUZE
             </Link>
             <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-4 text-sm sm:gap-6">
-              <Link href="/">Home</Link>
-              <Link href="/#events">Events</Link>
+              <Link href="/#events">Explore</Link>
+              <Link href="/#event-categories">Categories</Link>
               <Link href="/#contact">Contact</Link>
             </nav>
-            <Link className="button" href="/#events">Upcoming Events</Link>
+            <div className="hidden sm:block">
+              <Link className="button" href="/#events">Upcoming events</Link>
+            </div>
           </div>
         </header>
         {children}

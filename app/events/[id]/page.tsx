@@ -41,27 +41,27 @@ export default async function EventPage({ params }: EventPageProps) {
   const slotsLeft = event.total_slots === null ? null : await bookingAvailability(event.id).catch(() => undefined);
 
   return (
-    <main className="shell event-detail-page py-7 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:py-10">
-      <header className="event-detail-heading mb-7 grid gap-3 rounded-2xl border border-white/10 p-5 sm:p-8">
-        <Link href="/#events" className="w-fit text-sm text-muted">← Events</Link>
-        <h1 className="min-w-0 [overflow-wrap:anywhere] text-[1.75rem] leading-tight tracking-tight sm:text-[2rem] lg:text-[2.375rem] xl:text-[2.75rem]">{event.name}</h1>
-        <p className="flex flex-col gap-x-3 gap-y-1 text-[0.9375rem] font-medium text-muted sm:flex-row sm:flex-wrap sm:text-base">
-          <time dateTime={event.event_date}>{dateTime.format(new Date(event.event_date))} IST</time>
-          <span className="min-w-0 [overflow-wrap:anywhere] sm:before:mr-3 sm:before:content-['·']">{event.venue_name}</span>
-        </p>
-        {event.category && <span className="w-fit rounded-full bg-gold/10 px-3 py-1 text-sm text-gold">{categories[event.category].title}</span>}
-      </header>
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="grid min-w-0 gap-8">
-          <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-linear-to-br from-[#32240b] via-[#171208] to-black">
+    <main className="event-detail-page">
+      <div className="shell grid gap-8 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:grid-cols-[minmax(0,1fr)_19rem] lg:py-10">
+        <div className="grid min-w-0 content-start gap-6 sm:gap-8">
+          <header className="event-detail-heading grid gap-3 border-b pb-6">
+            <Link href="/#events" className="w-fit text-sm text-muted">← Events</Link>
+            <h1 className="min-w-0 [overflow-wrap:anywhere] text-[1.75rem] leading-tight tracking-tight sm:text-[2rem] lg:text-[2.375rem] xl:text-[2.75rem]">{event.name}</h1>
+            <p className="flex flex-col gap-x-3 gap-y-1 text-[0.9375rem] font-medium text-muted sm:flex-row sm:flex-wrap sm:text-base">
+              <time dateTime={event.event_date}>{dateTime.format(new Date(event.event_date))} IST</time>
+              <span className="min-w-0 [overflow-wrap:anywhere] sm:before:mr-3 sm:before:content-['·']">{event.venue_name}</span>
+            </p>
+            {event.category && <span className="w-fit rounded-full bg-gold/15 px-3 py-1 text-sm font-medium text-[#674b13]">{categories[event.category].title}</span>}
+          </header>
+          <div className={`relative order-first -mx-4 aspect-video overflow-hidden sm:mx-0 sm:rounded-xl lg:order-none ${cover ? 'photo-blend' : 'bg-linear-to-br from-[#32240b] via-[#171208] to-black'}`}>
             {cover && <Image src={cover} alt={`${event.name} event banner`} fill preload
-              sizes="(min-width: 1248px) 896px, (min-width: 1024px) calc(100vw - 352px), calc(100vw - 2rem)" className="object-cover" />}
+              sizes="(min-width: 1248px) 896px, (min-width: 1024px) calc(100vw - 368px), (min-width: 640px) calc(100vw - 2rem), 100vw" className="object-cover" />}
           </div>
-          {event.images.length > 0 && <EventGallery images={event.images} eventName={event.name} />}
           {event.description && <section className="grid gap-3">
             <h2 className="text-2xl">About</h2>
             <p className="max-w-[68ch] whitespace-pre-wrap break-words text-base leading-7 text-muted">{event.description}</p>
           </section>}
+          {event.images.length > 0 && <EventGallery images={event.images} eventName={event.name} />}
           {event.highlights.length > 0 && <section className="grid gap-3">
             <h2 className="text-2xl">Highlights</h2>
             <ul className="grid gap-3 sm:grid-cols-3">
@@ -75,13 +75,13 @@ export default async function EventPage({ params }: EventPageProps) {
             <h2 className="text-2xl">Performers &amp; guests</h2>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {event.performers.map(({ name, role, bio, photo }, index) => <li className="card min-w-0 space-y-2 break-words p-3" key={index}>
-                <div className="relative grid aspect-square place-items-center overflow-hidden rounded-lg bg-gold/10 text-3xl text-gold">
+                <div className={`relative grid aspect-square place-items-center overflow-hidden rounded-lg text-3xl text-[#674b13] ${photo ? 'photo-blend' : 'bg-gold/10'}`}>
                   {photo ? <Image src={photo} alt={name} fill sizes="(min-width: 1024px) 280px, (min-width: 640px) 33vw, 50vw" className="object-cover" />
                     : <span aria-hidden="true">{name.split(/\s+/).slice(0, 2).map((word) => Array.from(word)[0]).join('').toUpperCase()}</span>}
                 </div>
                 <h3 className="text-lg">{name}</h3>
                 {role && <p className="text-sm text-muted">{role}</p>}
-                {bio && <details><summary className="cursor-pointer text-gold">About <span className="sr-only">{name}</span></summary>
+                {bio && <details><summary className="cursor-pointer underline">About <span className="sr-only">{name}</span></summary>
                   <p className="mt-2 whitespace-pre-wrap text-sm text-muted">{bio}</p>
                 </details>}
               </li>)}
@@ -107,7 +107,7 @@ export default async function EventPage({ params }: EventPageProps) {
             <div className="card flex items-center gap-4 p-4">
               <Image src="/logo.png" width={60} height={60} alt="" className="logo" />
               <div><p className="font-semibold">Mark &amp; Cruze</p>
-                <a className="text-gold" href="https://www.instagram.com/mark_cruze_3131/">@mark_cruze_3131</a>
+                <a className="underline" href="https://www.instagram.com/mark_cruze_3131/">@mark_cruze_3131</a>
               </div>
             </div>
           </section>
@@ -119,7 +119,7 @@ export default async function EventPage({ params }: EventPageProps) {
         </div>
         <aside aria-label="Booking" className="fixed inset-x-0 bottom-0 z-[1100] booking-panel flex items-center justify-between gap-3 border-t border-white/10 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] lg:sticky lg:top-6 lg:z-auto lg:h-fit lg:flex-col lg:items-start lg:rounded-xl lg:border lg:p-5">
           <div className="min-w-0">
-            <p className="text-[1.375rem] leading-tight font-semibold text-gold lg:text-2xl">{price}</p>
+            <p className="text-[1.375rem] leading-tight font-semibold text-white lg:text-2xl">{price}</p>
             <p className="mt-1 hidden break-words text-muted lg:block">{event.venue_name}</p>
             {event.gates_open && <p className="mt-1 hidden break-words text-sm text-muted lg:block">{event.gates_open}</p>}
             {typeof slotsLeft === 'number' && slotsLeft > 0 && <p className="mt-1 text-sm">{slotsLeft} {slotsLeft === 1 ? 'slot' : 'slots'} left</p>}

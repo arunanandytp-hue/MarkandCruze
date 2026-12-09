@@ -31,12 +31,12 @@ export default async function EventCategories() {
   ));
 
   return (
-    <section aria-labelledby="event-categories" className="shell py-8">
+    <section aria-labelledby="event-categories" className="w-full px-4 py-8 sm:px-6 lg:px-10">
       <h2 id="event-categories" className="text-3xl">Events Mark &amp; Cruze can showcase</h2>
-      <ul className="mt-5 grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+      <ul className="mt-5 grid max-w-[76rem] gap-4 sm:grid-cols-2 md:grid-cols-4">
         {categories.map(({ title, description, image }, index) => (
           <li key={title} className="group min-w-0">
-            <div className="relative aspect-video overflow-hidden rounded-2xl bg-linear-to-br from-[#30220e] via-[#181208] to-[#0a0a0a]">
+            <div className={`relative aspect-video overflow-hidden rounded-2xl ${imageAvailability[index] ? 'photo-blend' : 'bg-linear-to-br from-[#30220e] via-[#181208] to-[#0a0a0a]'}`}>
               {imageAvailability[index] && (
                 <Image src={image} alt={`${title} event showcase`} fill loading="lazy"
                   sizes="(min-width: 1248px) 292px, (min-width: 768px) calc((100vw - 5rem) / 4), (min-width: 640px) calc((100vw - 3rem) / 2), calc(100vw - 2rem)"

@@ -40,7 +40,7 @@ function PhotoPreview({ photo, label, wide = false }: { photo: Exclude<Photo, nu
   }, [photo]);
   const src = typeof photo === 'string' ? photo : preview?.file === photo ? preview.src : undefined;
   return src && <Image src={src} width={wide ? 480 : 160} height={wide ? 270 : 90} alt={label} unoptimized
-    className={wide ? "aspect-video w-full object-cover" : "aspect-video rounded-lg object-cover"} />;
+    className={wide ? "photo-blend aspect-video w-full object-cover" : "photo-blend aspect-video rounded-lg object-cover"} />;
 }
 
 function PhotoField({ label, photo, onChange }: { label: string; photo: Photo; onChange: (photo: Photo) => void }) {
@@ -74,13 +74,13 @@ const control = 'card px-3 py-2 disabled:opacity-50';
 
 function EditorSection({ title, children, collapsible = false }: { title: string; children: ReactNode; collapsible?: boolean }) {
   if (collapsible) return (
-    <details className="rounded-xl border border-white/10 bg-[#141311] px-5">
+    <details className="rounded-xl border border-[#ded5c8] bg-[#fffaf4] px-5">
       <summary className="cursor-pointer py-4 text-base font-semibold marker:text-gold">{title}</summary>
-      <div className="grid gap-3 border-t border-white/10 pb-5 pt-4">{children}</div>
+      <div className="grid gap-3 border-t border-[#ded5c8] pb-5 pt-4">{children}</div>
     </details>
   );
   return (
-    <section className="grid min-w-0 gap-4 rounded-xl border border-white/10 bg-[#141311] p-5 sm:p-6">
+    <section className="grid min-w-0 gap-4 rounded-xl border border-[#ded5c8] bg-[#fffaf4] p-5 sm:p-6">
       <h2 className="text-2xl">{title}</h2>
       {children}
     </section>
@@ -333,7 +333,7 @@ export default function EventForm({ event }: { event?: EventRecord }) {
 
   return (
     <main className="shell py-7 sm:py-10">
-      <header className="mb-7 grid gap-2 border-b border-white/10 pb-6">
+      <header className="mb-7 grid gap-2 border-b border-[#ded5c8] pb-6">
         <nav aria-label="Breadcrumb" className="flex flex-wrap gap-2 text-sm text-muted">
           <Link href="/admin">Events</Link>
           <span aria-hidden="true">/</span>
@@ -394,7 +394,7 @@ export default function EventForm({ event }: { event?: EventRecord }) {
             </div>
           </div>
         </aside>
-        <div className="sticky bottom-0 z-[1000] grid gap-2 rounded-xl border border-white/10 bg-[#141311] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:col-span-2">
+        <div className="sticky bottom-0 z-[1000] grid gap-2 rounded-xl border border-[#ded5c8] bg-[#fffaf4] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:col-span-2">
           {error && <p role="alert" className="text-gold">{error}</p>}
           <p role="status" className={!progress ? 'sr-only' : 'text-muted'}>{progress}</p>
           <div className="flex flex-wrap items-center justify-end gap-3">

@@ -24,7 +24,7 @@ export default function EventGallery({ images, eventName }: { images: string[]; 
         {images.slice(0, 4).map((url, photo) => (
           <button className="relative aspect-video overflow-hidden rounded-lg" key={photo} type="button"
             onClick={(event) => open(photo, event.currentTarget)} aria-label={`View photo ${photo + 1} of ${images.length}`}>
-            <Image src={url} alt="" fill sizes="(min-width: 1024px) 220px, 25vw" className="object-cover" />
+            <Image src={url} alt="" fill sizes="(min-width: 1024px) 220px, 25vw" className="photo-blend object-cover" />
           </button>
         ))}
       </div>
