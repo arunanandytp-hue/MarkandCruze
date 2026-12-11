@@ -63,7 +63,7 @@ export default function LocationPicker({ event }: { event?: EventRecord }) {
     <fieldset className="grid gap-3">
       <legend className="mb-2 text-xl">Venue location</legend>
       <label className="grid gap-1">Search for a venue or address
-        <input className="card p-2" value={query} maxLength={200}
+        <input className="discovery-field" value={query} maxLength={200}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
@@ -88,16 +88,16 @@ export default function LocationPicker({ event }: { event?: EventRecord }) {
       <p className="text-muted">Click the map to drop a pin, drag it to adjust, or enter coordinates below.</p>
       <Map point={point} focus={focus} onPick={pick} />
       <label className="grid gap-1">Address
-        <input className="card p-2" name="address" required maxLength={500}
+        <input className="discovery-field" name="address" required maxLength={500}
           value={address} onChange={(event) => setAddress(event.target.value)} />
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="grid gap-1">Latitude
-          <input className="card p-2" name="lat" type="number" step="any" min={-90} max={90}
+          <input className="discovery-field" name="lat" type="number" step="any" min={-90} max={90}
             required value={lat} onChange={(event) => setLat(event.target.value)} onBlur={() => point && setFocus(point)} />
         </label>
         <label className="grid gap-1">Longitude
-          <input className="card p-2" name="lng" type="number" step="any" min={-180} max={180}
+          <input className="discovery-field" name="lng" type="number" step="any" min={-180} max={180}
             required value={lng} onChange={(event) => setLng(event.target.value)} onBlur={() => point && setFocus(point)} />
         </label>
       </div>

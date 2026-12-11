@@ -48,7 +48,7 @@ export default function EventDatePicker({ value, onChange }: { value: string; on
       <input type="hidden" name="event_date" value={value} />
       <button id={titleId + '-trigger'} ref={trigger} type="button" data-event-date-trigger
         aria-haspopup="dialog" onClick={open}
-        className="card flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-left">
+        className="discovery-field flex items-center justify-between gap-2 text-left">
         <span className={value ? '' : 'text-muted'}>{value ? dateLabel.format(new Date(value + ':00Z')) : 'Choose date and time'}</span>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="size-5 shrink-0 text-gold">
           <rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v4m10-4v4M3 10h18" />
@@ -81,17 +81,17 @@ export default function EventDatePicker({ value, onChange }: { value: string; on
         </div>
         <div className="mt-4 grid grid-cols-3 gap-2 border-t border-[#ded5c8] pt-4">
           <label className="grid gap-1 text-sm text-muted">Hour
-            <select value={hour} onChange={(event) => setHour(event.target.value)} className="card min-h-10 p-2">
+            <select value={hour} onChange={(event) => setHour(event.target.value)} className="discovery-field">
               {Array.from({ length: 12 }, (_, index) => <option key={index}>{index + 1}</option>)}
             </select>
           </label>
           <label className="grid gap-1 text-sm text-muted">Minute
-            <select value={minute} onChange={(event) => setMinute(event.target.value)} className="card min-h-10 p-2">
+            <select value={minute} onChange={(event) => setMinute(event.target.value)} className="discovery-field">
               {Array.from({ length: 60 }, (_, index) => <option key={index}>{pad(index)}</option>)}
             </select>
           </label>
           <label className="grid gap-1 text-sm text-muted">Period (IST)
-            <select value={period} onChange={(event) => setPeriod(event.target.value)} className="card min-h-10 p-2">
+            <select value={period} onChange={(event) => setPeriod(event.target.value)} className="discovery-field">
               <option>AM</option><option>PM</option>
             </select>
           </label>

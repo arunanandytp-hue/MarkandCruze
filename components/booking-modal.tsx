@@ -54,6 +54,14 @@ export function loadCheckout() {
   return checkoutScript;
 }
 
+class BookingApiError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 async function post<T>(endpoint: 'create-order' | 'verify', body: object): Promise<T> {
   let response: Response;
   try {
@@ -62,16 +70,19 @@ async function post<T>(endpoint: 'create-order' | 'verify', body: object): Promi
       signal: AbortSignal.timeout(45000),
     });
   } catch {
-    throw new Error('Could not reach the booking service. Check your connection and try again.');
+    throw new BookingApiError('Could not reach the booking service. Check your connection and try again.', 0);
   }
   const result = await response.json().catch(() => null);
-  if (!response.ok || !result) throw new Error(result?.error ?? 'Booking is temporarily unavailable. Please try again.');
+  if (!response.ok || !result) {
+    throw new BookingApiError(result?.error ?? 'Booking is temporarily unavailable. Please try again.', response.status);
+  }
   return result as T;
 }
 
 type Confirmation = { public_token: string };
 type PaymentAttempt = { payment: CheckoutPayment; bookingToken: string };
 const notCompleted = 'Payment not completed. Your slots are held for a few minutes. Try again.';
+const holdReuseBufferMs = 2 * 60 * 1000;
 
 export default function BookingModal({ event, slotsLeft, dialog, trigger, paymentsConfigured }: {
   event: { id: string; name: string; price: number };
@@ -107,6 +118,10 @@ export default function BookingModal({ event, slotsLeft, dialog, trigger, paymen
       dialog.current?.close();
       router.replace('/booking/' + encodeURIComponent(result.public_token));
     } catch (error) {
+      if (error instanceof BookingApiError && (error.status === 400 || error.status === 409)) {
+        setPaymentAttempt(undefined);
+        heldOrder.current = null;
+      }
       setMessage(error instanceof Error ? error.message : 'Could not verify payment.');
       finish();
     }
@@ -121,6 +136,7 @@ export default function BookingModal({ event, slotsLeft, dialog, trigger, paymen
       return;
     }
     const form = new FormData(formEvent.currentTarget);
+    const company = typeof form.get('company') === 'string' ? form.get('company') : '';
     const validation = validateBookingInput({ ...Object.fromEntries(form), slots });
     if (!validation.data) return setMessage(validation.error ?? 'Check your booking details.');
     start();
@@ -128,9 +144,9 @@ export default function BookingModal({ event, slotsLeft, dialog, trigger, paymen
       const Razorpay = event.price > 0 ? await loadCheckout() : null;
       const input = JSON.stringify(validation.data);
       const previous = heldOrder.current;
-      const result = previous && previous.input === input && previous.order.expiresAt > Date.now()
+      const result = previous && previous.input === input && previous.order.expiresAt - holdReuseBufferMs > Date.now()
         ? previous.order
-        : await post<CheckoutOrder | Confirmation>('create-order', { ...validation.data, eventId: event.id });
+        : await post<CheckoutOrder | Confirmation>('create-order', { ...validation.data, eventId: event.id, company });
       if ('public_token' in result) {
         dialog.current?.close();
         router.replace('/booking/' + encodeURIComponent(result.public_token));
@@ -151,8 +167,8 @@ export default function BookingModal({ event, slotsLeft, dialog, trigger, paymen
       };
       const checkout = new Checkout({
         key: result.keyId, order_id: result.orderId, amount: result.amount, currency: result.currency,
-        name: 'Mark & Cruze', description: event.name, image: '/logo.png', prefill: result.prefill,
-        theme: { color: '#E8B923' },
+        name: 'Mark & Cruze', description: event.name, image: new URL('/logo.png', window.location.origin).href,
+        prefill: result.prefill, theme: { color: '#E8B923' },
         handler: (payment) => {
           if (settled) return;
           settled = true;
@@ -190,6 +206,9 @@ export default function BookingModal({ event, slotsLeft, dialog, trigger, paymen
         </header>
         <p className="break-words text-muted">{event.name}</p>
         <fieldset className="grid gap-3" disabled={pending || Boolean(paymentAttempt) || missingKeys}>
+          <label className="sr-only" aria-hidden="true">Company
+            <input name="company" tabIndex={-1} autoComplete="off" defaultValue="" />
+          </label>
           <label className="grid gap-1">Full name<input className="discovery-field" name="name" autoComplete="name" required maxLength={80} /></label>
           <label className="grid gap-1">Email<input className="discovery-field" name="email" type="email" autoComplete="email" required maxLength={254} /></label>
           <label className="grid gap-1">Phone<input className="discovery-field" name="phone" type="tel" autoComplete="tel" required placeholder="+91" /></label>

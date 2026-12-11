@@ -28,7 +28,9 @@ export default function EventGallery({ images, eventName }: { images: string[]; 
           </button>
         ))}
       </div>
-      <button className="card justify-self-start px-4 py-2" type="button" onClick={(event) => open(0, event.currentTarget)}>Show all photos</button>
+      <button className="card justify-self-start px-4 py-2" type="button" onClick={(event) => open(0, event.currentTarget)}>
+        Show all {images.length} {images.length === 1 ? 'photo' : 'photos'}
+      </button>
       <dialog ref={dialog} aria-label={`${eventName} photo gallery`}
         className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-black text-white backdrop:bg-black"
         onClose={() => opener.current?.focus()}

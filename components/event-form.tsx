@@ -12,6 +12,7 @@ import type { ImageFolder } from '../lib/event-validation';
 import { supabaseSettings } from '../lib/supabase/settings';
 import { eventDate, rupees } from '../lib/events';
 import EventDatePicker from './event-date-picker';
+import { highlightLabels } from './event-icons';
 import LocationPicker from './location-picker';
 
 const dateField = (date: string) => new Date(Date.parse(date) + 330 * 60000).toISOString().slice(0, 16);
@@ -47,8 +48,8 @@ function PhotoField({ label, photo, onChange }: { label: string; photo: Photo; o
   const [error, setError] = useState('');
   return (
     <div className="grid gap-2">
-      <label className="grid gap-1">{label}
-        <input className="card min-w-0 p-2" type="file" accept={acceptImages} onChange={(event) => {
+      <label className="grid gap-1 text-sm font-medium">{label}
+        <input className="discovery-field" type="file" accept={acceptImages} onChange={(event) => {
           const file = event.currentTarget.files?.[0];
           event.currentTarget.value = '';
           if (!file) return;
@@ -69,8 +70,8 @@ function PhotoField({ label, photo, onChange }: { label: string; photo: Photo; o
   );
 }
 
-const field = 'card min-w-0 p-2';
-const control = 'card px-3 py-2 disabled:opacity-50';
+const field = 'discovery-field';
+const control = 'card px-3 py-2 text-sm font-medium disabled:opacity-50';
 
 function EditorSection({ title, children, collapsible = false }: { title: string; children: ReactNode; collapsible?: boolean }) {
   if (collapsible) return (
@@ -204,7 +205,7 @@ export default function EventForm({ event }: { event?: EventRecord }) {
 
   const nameField = (
     <label className="grid gap-1">Event name
-      <input className="card p-2" name="name" required maxLength={150} defaultValue={event?.name} />
+      <input className={field} name="name" required maxLength={150} defaultValue={event?.name} />
     </label>
   );
   const categoryField = (
@@ -222,22 +223,22 @@ export default function EventForm({ event }: { event?: EventRecord }) {
   );
   const venueNameField = (
     <label className="grid gap-1">Venue name
-      <input className="card p-2" name="venue_name" required maxLength={150} defaultValue={event?.venue_name} />
+      <input className={field} name="venue_name" required maxLength={150} defaultValue={event?.venue_name} />
     </label>
   );
   const descriptionField = (
     <label className="grid gap-1">Description
-      <textarea className="card p-2" name="description" maxLength={5000} defaultValue={event?.description} />
+      <textarea className={field} name="description" rows={4} maxLength={5000} defaultValue={event?.description} />
     </label>
   );
   const priceField = (
     <label className="grid gap-1">Price per slot (₹)
-      <input className="card p-2" name="price" type="number" min={0} max={2147483647} required defaultValue={event?.price ?? 0} />
+      <input className={field} name="price" type="number" min={0} max={2147483647} required defaultValue={event?.price ?? 0} />
     </label>
   );
   const totalSlotsField = (
     <label className="grid gap-1">Total slots (leave blank for unlimited)
-      <input className="card p-2" name="total_slots" type="number" min={0} max={2147483647} defaultValue={event?.total_slots ?? ''} />
+      <input className={field} name="total_slots" type="number" min={0} max={2147483647} defaultValue={event?.total_slots ?? ''} />
     </label>
   );
 
@@ -283,7 +284,9 @@ export default function EventForm({ event }: { event?: EventRecord }) {
       <legend>Highlight {index + 1}</legend>
       <label className="grid gap-1">Icon
         <select className={field} name="highlight_icon" defaultValue={icon}>
-          {highlightIcons.map((value) => <option key={value}>{value}</option>)}
+          {highlightIcons.map((value) => (
+            <option key={value} value={value}>{highlightLabels[value] ?? value}</option>
+          ))}
         </select>
       </label>
       <label className="grid gap-1">Title<input className={field} name="highlight_title" required maxLength={40} defaultValue={title} /></label>
@@ -355,6 +358,7 @@ export default function EventForm({ event }: { event?: EventRecord }) {
           const section = invalid.target.closest('details');
           if (section) section.open = true;
         }}>
+        <input type="hidden" name="expected_updated_at" value={event?.updated_at ?? ''} />
         <fieldset disabled={pending} className="grid min-w-0 gap-4">
           <EditorSection title="Event details">
             {nameField}
@@ -395,7 +399,7 @@ export default function EventForm({ event }: { event?: EventRecord }) {
           </div>
         </aside>
         <div className="sticky bottom-0 z-[1000] grid gap-2 rounded-xl border border-[#ded5c8] bg-[#fffaf4] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:col-span-2">
-          {error && <p role="alert" className="text-gold">{error}</p>}
+          {error && <p role="alert" className="rounded-lg bg-red-100 p-3 text-sm font-medium text-red-900">{error}</p>}
           <p role="status" className={!progress ? 'sr-only' : 'text-muted'}>{progress}</p>
           <div className="flex flex-wrap items-center justify-end gap-3">
             {!pending && <Link href="/admin" className="card px-4 py-2.5">Cancel</Link>}

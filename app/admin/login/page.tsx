@@ -14,7 +14,7 @@ export default async function AdminLogin({
     <main className="shell py-16">
       <section className="card mx-auto max-w-md p-7">
         <h1 className="text-3xl">Admin sign-in</h1>
-        {message && <p role="alert" className="mt-4 text-gold">{message}</p>}
+        {message && <p role="alert" className="mt-4 rounded-lg bg-red-100 p-3 text-sm font-medium text-red-900">{message}</p>}
         <form action={signIn} className="mt-6 grid gap-4">
           <label className="grid gap-2">
             Email

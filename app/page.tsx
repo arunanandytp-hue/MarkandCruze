@@ -5,7 +5,7 @@ import { eventDate, rupees, upcomingEvents, type EventCardData } from '../lib/ev
 import EventCategories from '../components/event-categories';
 import EventSlideshow from '../components/event-slideshow';
 import { categories, eventCover, isCategory } from '../lib/event-details';
-import { listEvents } from '../lib/event-data';
+import { listEventsWithSlots } from '../lib/event-data';
 
 const discoveryDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' });
 
@@ -20,18 +20,32 @@ function EventCard({ event, compact }: { event: EventCardData; compact: boolean 
         <Image src={cover ?? '/logo.png'} alt={cover ? `${event.name} event cover` : ''} fill
           sizes={`(min-width: 1024px) ${compact ? '25vw' : '33vw'}, (min-width: 640px) 50vw, 100vw`}
           className={cover ? 'event-poster-image object-cover' : 'object-contain p-5'} />
+        {soldOut && (
+          <span className="absolute top-3 right-3 rounded-full bg-black/80 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+            Sold out
+          </span>
+        )}
       </div>
-      <div className="flex flex-1 flex-col gap-2 p-4 sm:p-5">
-        {event.category && <span className="w-fit rounded-full bg-gold/10 px-3 py-1 text-xs text-gold">{categories[event.category].title}</span>}
+      <div className="flex flex-1 flex-col gap-2.5 p-4 sm:p-5">
+        {event.category && (
+          <span className="w-fit rounded-full border border-gold/25 bg-gold/12 px-3 py-1 text-xs font-semibold text-gold">
+            {categories[event.category].title}
+          </span>
+        )}
         <h3 className="break-words text-xl leading-tight">{event.name}</h3>
-        <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+        <div className="flex flex-wrap gap-x-2.5 gap-y-1 text-sm">
           <time dateTime={event.event_date} className="font-semibold">{eventDate.format(new Date(event.event_date))}</time>
+          <span aria-hidden="true" className="text-muted">·</span>
           <p className="text-muted">{event.venue_name}</p>
         </div>
-        <p className="font-semibold">{event.price ? `${rupees.format(event.price)} / slot` : 'Free'}</p>
-        {event.slots_left !== null && (
-          <p className="text-sm text-muted">{soldOut ? 'Sold out' : `${event.slots_left} slots left`}</p>
-        )}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <p className="font-bold text-[#171511]">{event.price ? `${rupees.format(event.price)} / slot` : 'Free'}</p>
+          {event.slots_left !== null && !soldOut && (
+            <span className="rounded-full bg-amber-100/80 px-2.5 py-0.5 text-xs font-semibold text-[#674b13]">
+              {event.slots_left} {event.slots_left === 1 ? 'slot' : 'slots'} left
+            </span>
+          )}
+        </div>
         <Link className="button poster-link mt-auto min-h-10 self-start" href={`/events/${event.id}`}>
           View event
         </Link>
@@ -45,12 +59,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const category = isCategory(requestedCategory) ? requestedCategory : undefined;
   const query = typeof q === 'string' ? q.trim().slice(0, 100) : '';
   const selectedDate = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : '';
-  const { data, error } = await listEvents();
-  const events = upcomingEvents((data ?? []).map((event) => ({ ...event, slots_left: event.total_slots === 0 ? 0 : null })));
-  const filtered = upcomingEvents(events, new Date(), category).filter((event) => {
+  const { data, error } = await listEventsWithSlots();
+  const events = upcomingEvents(data ?? []);
+  const normalizedQuery = query.toLocaleLowerCase('en-IN');
+  const filtered = events.filter((event) => {
+    if (category && event.category !== category) return false;
     const searchable = [event.name, event.venue_name, event.category && categories[event.category].title]
       .filter(Boolean).join(' ').toLocaleLowerCase('en-IN');
-    return searchable.includes(query.toLocaleLowerCase('en-IN'))
+    return searchable.includes(normalizedQuery)
       && (!selectedDate || discoveryDate.format(new Date(event.event_date)) === selectedDate);
   });
   const compact = filtered.length > 3;
@@ -59,8 +75,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
       <h1 className={events.length ? 'sr-only' : 'shell py-10 text-3xl'}>Beyond Events. We Create Experiences.</h1>
       {events.length > 0 && <EventSlideshow events={events} />}
       <section id="events" className="discovery-surface w-full scroll-mt-20 px-4 py-8 sm:px-6 sm:py-10 lg:px-10" aria-labelledby="upcoming-events">
-        <h2 id="upcoming-events" className="text-3xl tracking-tight sm:text-4xl">Upcoming events</h2>
-        <form action="/#events" className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_minmax(0,14rem)_auto]" role="search">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="upcoming-events" className="text-3xl tracking-tight sm:text-4xl">Upcoming events</h2>
+          <p className="text-sm font-medium text-muted">{filtered.length} {filtered.length === 1 ? 'event' : 'events'}</p>
+        </div>
+        <form action="/#events" className="card mt-5 grid gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,12rem)_minmax(0,14rem)_auto]" role="search">
           <label className="grid min-w-0 gap-1.5 text-sm font-medium">
             Search
             <input className="discovery-field" name="q" type="search" defaultValue={query} maxLength={100} placeholder="Search by event or venue" />
@@ -78,11 +97,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
           </label>
           <div className="flex items-end gap-3">
             <button className="button" type="submit">Find events</button>
-            {(query || selectedDate || category) && <Link href="/#events" className="py-3 text-sm underline">Clear</Link>}
+            {(query || selectedDate || category) && <Link href="/#events" className="py-3 text-sm font-medium underline">Clear</Link>}
           </div>
         </form>
         {filtered.length > 0 ? (
-          <div className={`mt-6 grid gap-4 sm:grid-cols-2 ${compact ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
+          <div className={`mt-6 grid gap-5 sm:grid-cols-2 ${compact ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
             {filtered.map((event) => <EventCard key={event.id} event={event} compact={compact} />)}
           </div>
         ) : (

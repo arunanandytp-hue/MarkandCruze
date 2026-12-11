@@ -1,5 +1,7 @@
 import { BOOKING_CUTOFF_HOURS, validateBookingInput, type CheckoutOrder } from '../../../../lib/booking';
+import { sendBookingConfirmationEmail } from '../../../../lib/email';
 import { uuidPattern } from '../../../../lib/event-data';
+import { checkBookingRateLimit } from '../../../../lib/rate-limit';
 import { createRazorpayOrder, razorpaySettings } from '../../../../lib/razorpay';
 import { privilegedDataClient } from '../../../../lib/supabase/data';
 
@@ -13,6 +15,9 @@ const reservationErrors: Record<string, [string, number]> = {
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
+  if (typeof body?.company === 'string' && body.company.trim() !== '') {
+    return Response.json({ error: 'Could not process booking request.' }, { status: 400 });
+  }
   if (typeof body?.eventId !== 'string' || !uuidPattern.test(body.eventId)) {
     return Response.json({ error: 'Select a valid event.' }, { status: 400 });
   }
@@ -21,8 +26,14 @@ export async function POST(request: Request) {
 
   const client = privilegedDataClient();
   if (!client) return Response.json({ error: 'Booking is temporarily unavailable.' }, { status: 503 });
-  const settings = razorpaySettings();
+
   const { name, email, phone, slots } = input.data;
+  const rateLimit = await checkBookingRateLimit(request, email);
+  if (!rateLimit.allowed) {
+    return Response.json({ error: 'Too many booking attempts. Please wait a few minutes and try again.' }, { status: 429 });
+  }
+
+  const settings = razorpaySettings();
   const { data: booking, error } = await client.rpc('reserve_event_booking', {
     p_event_id: body.eventId,
     p_name: name,
@@ -49,12 +60,20 @@ export async function POST(request: Request) {
       : 'Could not reserve slots. Please try again.';
     return Response.json({ error: `${message} Reference: ${reference}` }, { status: 503 });
   }
-  if (booking.amount === 0) return Response.json({ public_token: booking.public_token });
+
+  const requestOrigin = new URL(request.url).origin;
+  if (booking.amount === 0) {
+    await sendBookingConfirmationEmail({ bookingId: booking.id, requestOrigin });
+    return Response.json({ public_token: booking.public_token });
+  }
 
   try {
     if (!settings) throw new Error('Payments are not configured yet');
     const amount = booking.amount * 100;
-    const order = await createRazorpayOrder(settings, amount, booking.booking_ref);
+    const order = await createRazorpayOrder(settings, amount, booking.booking_ref, {
+      booking_token: booking.public_token,
+      event_id: body.eventId,
+    });
     if (!order.id || order.amount !== amount || order.currency !== 'INR') throw new Error('Invalid order response.');
     const { data, error: saveError } = await client.from('bookings').update({ razorpay_order_id: order.id })
       .eq('id', booking.id).eq('status', 'pending').select('id').maybeSingle();

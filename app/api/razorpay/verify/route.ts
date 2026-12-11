@@ -1,13 +1,10 @@
+import { handleLatePaymentRefund } from '../../../../lib/booking-settlement';
+import { sendBookingConfirmationEmail } from '../../../../lib/email';
 import { uuidPattern } from '../../../../lib/event-data';
 import { fetchRazorpayPayment, razorpaySettings, validPaymentSignature } from '../../../../lib/razorpay';
 import { privilegedDataClient } from '../../../../lib/supabase/data';
 
-type ConfirmedBooking = { public_token: string };
-
-async function sendConfirmationEmail(booking: ConfirmedBooking) {
-  // Milestone 7 will send an idempotent confirmation email.
-  void booking;
-}
+type ConfirmedBooking = { id?: string; public_token: string };
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -22,15 +19,25 @@ export async function POST(request: Request) {
   if (!settings || !client) return Response.json({ error: 'Payments are not configured yet' }, { status: 503 });
 
   const { data: booking, error } = await client.from('bookings')
-    .select('amount, status, razorpay_order_id, razorpay_payment_id').eq('public_token', bookingToken).maybeSingle();
+    .select('id, amount, status, razorpay_order_id, razorpay_payment_id').eq('public_token', bookingToken).maybeSingle();
   if (error) return Response.json({ error: 'Could not check the booking. Try verifying again.' }, { status: 503 });
   if (!booking || booking.razorpay_order_id !== orderId || !validPaymentSignature(booking.razorpay_order_id, paymentId, signature, settings.secret)) {
     return Response.json({ error: 'Payment verification failed.' }, { status: 400 });
   }
+
+  const requestOrigin = new URL(request.url).origin;
   if (booking.status === 'paid' && booking.razorpay_payment_id === paymentId) {
+    if (booking.id) await sendBookingConfirmationEmail({ bookingId: booking.id, requestOrigin });
     return Response.json({ public_token: bookingToken });
   }
-  if (booking.status !== 'pending') return Response.json({ error: 'This booking is no longer available.' }, { status: 409 });
+  if (booking.status === 'refunded' || booking.status === 'refund_pending') {
+    return Response.json({
+      error: 'Payment was captured after your hold expired and the slots were filled. A refund is being processed.',
+    }, { status: 409 });
+  }
+  if (booking.status !== 'pending' && booking.status !== 'expired') {
+    return Response.json({ error: 'This booking is no longer available.' }, { status: 409 });
+  }
 
   let payment: Awaited<ReturnType<typeof fetchRazorpayPayment>>;
   try {
@@ -50,11 +57,29 @@ export async function POST(request: Request) {
     p_token: bookingToken, p_order_id: orderId, p_payment_id: paymentId, p_amount_paise: payment.amount,
   }).single<ConfirmedBooking>();
   if (confirmationError?.message === 'late_payment_capacity') {
-    return Response.json({ error: 'Payment was captured after your hold expired and the slots are no longer available. Contact Mark & Cruze for a refund.' }, { status: 409 });
+    const refund = await handleLatePaymentRefund({
+      settings,
+      client,
+      paymentId,
+      bookingToken,
+      amountPaise: payment.amount,
+    });
+    return Response.json({
+      error: refund.refunded
+        ? 'Payment was captured after your hold expired and the slots are no longer available. A full refund has been initiated automatically.'
+        : 'Payment was captured after your hold expired and the slots are no longer available. Contact Mark & Cruze for a refund.',
+    }, { status: 409 });
+  }
+  if (confirmationError?.message === 'booking_refunded') {
+    return Response.json({
+      error: 'This payment was already queued for a refund because the reservation hold expired.',
+    }, { status: 409 });
   }
   if (!confirmed || confirmationError) {
     return Response.json({ error: 'Could not confirm the booking. Try verifying again.' }, { status: 503 });
   }
-  await sendConfirmationEmail(confirmed);
+  if (confirmed.id) {
+    await sendBookingConfirmationEmail({ bookingId: confirmed.id, requestOrigin });
+  }
   return Response.json({ public_token: confirmed.public_token });
 }

@@ -2,12 +2,14 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { sendBookingConfirmationEmail, sendRefundNotificationEmail } from '../../../lib/email';
 import { findEvent, uuidPattern } from '../../../lib/event-data';
-import { requireAdmin } from '../../../lib/require-admin';
-import { privilegedDataClient } from '../../../lib/supabase/data';
-
 import { eventImagePath, imageTypes, maxImageSize, validateEventDetails, validateUploadRequests } from '../../../lib/event-validation';
 import type { EventDetails } from '../../../lib/event-details';
+import { createRazorpayRefund, razorpaySettings } from '../../../lib/razorpay';
+import { requireAdmin } from '../../../lib/require-admin';
+import { privilegedDataClient } from '../../../lib/supabase/data';
+import { parseTicketInput, verifyTicketSignature } from '../../../lib/tickets';
 
 function readText(form: FormData, key: string) {
   const value = form.get(key);
@@ -67,6 +69,11 @@ async function persistEvent(client: NonNullable<ReturnType<typeof privilegedData
   const current = editing ? await findEvent(eventId) : null;
   if (editing && !current) return { error: 'This event no longer exists.' };
 
+  const expectedUpdatedAt = readText(form, 'expected_updated_at');
+  if (current && expectedUpdatedAt && current.updated_at && current.updated_at !== expectedUpdatedAt) {
+    return { error: 'This event changed while you were editing. Reload and try again.' };
+  }
+
   const name = readText(form, 'name');
   const venue_name = readText(form, 'venue_name');
   const address = readText(form, 'address');
@@ -119,12 +126,17 @@ async function persistEvent(client: NonNullable<ReturnType<typeof privilegedData
   }
 
   const values = { name, venue_name, address, description, event_date: date.toISOString(), lat, lng, price, total_slots, ...details };
-  const write = current
+  let write = current
     ? client.from('events').update(values).eq('id', eventId)
-      .eq('images', '{' + current.images.map((url) => JSON.stringify(url)).join(',') + '}')
-      .filter('cover_image', current.cover_image === null ? 'is' : 'eq', current.cover_image ?? 'null')
-      .filter('performers', 'eq', JSON.stringify(current.performers))
     : client.from('events').insert({ ...values, id: eventId });
+  if (current) {
+    write = current.updated_at
+      ? write.eq('updated_at', current.updated_at)
+      : write
+          .eq('images', '{' + current.images.map((url) => JSON.stringify(url)).join(',') + '}')
+          .filter('cover_image', current.cover_image === null ? 'is' : 'eq', current.cover_image ?? 'null')
+          .filter('performers', 'eq', JSON.stringify(current.performers));
+  }
   const { data, error } = await write.select('id').maybeSingle();
   if (error) throw error;
   if (!data) return { error: 'This event changed while you were editing. Reload and try again.' };
@@ -187,4 +199,197 @@ export async function deleteEvent(id: string) {
   revalidatePath('/admin');
   revalidatePath(`/events/${id}`);
   redirect(cleaned ? '/admin' : '/admin?error=event-images');
+}
+
+export async function resendBookingEmailAction(bookingId: string, eventId: string) {
+  await requireAdmin();
+  if (!uuidPattern.test(bookingId) || !uuidPattern.test(eventId)) {
+    redirect(`/admin/events/${eventId}/bookings?notice=invalid`);
+  }
+  const result = await sendBookingConfirmationEmail({ bookingId, force: true });
+  revalidatePath(`/admin/events/${eventId}/bookings`);
+  redirect(`/admin/events/${eventId}/bookings?notice=${result.sent ? 'email-sent' : 'email-failed'}`);
+}
+
+export async function refundBookingAction(bookingId: string, eventId: string) {
+  await requireAdmin();
+  const client = privilegedDataClient();
+  const settings = razorpaySettings();
+  if (!client || !settings || !uuidPattern.test(bookingId) || !uuidPattern.test(eventId)) {
+    redirect(`/admin/events/${eventId}/bookings?notice=refund-unavailable`);
+  }
+
+  const { data: booking } = await client
+    .from('bookings')
+    .select('id, event_id, name, email, amount, booking_ref, status, razorpay_payment_id')
+    .eq('id', bookingId)
+    .eq('event_id', eventId)
+    .maybeSingle<{
+      id: string;
+      event_id: string;
+      name: string;
+      email: string;
+      amount: number;
+      booking_ref: string;
+      status: string;
+      razorpay_payment_id: string | null;
+    }>();
+
+  if (!booking || !booking.razorpay_payment_id || booking.amount <= 0
+    || (booking.status !== 'paid' && booking.status !== 'refund_pending')) {
+    redirect(`/admin/events/${eventId}/bookings?notice=refund-unavailable`);
+  }
+
+  try {
+    const refund = await createRazorpayRefund(settings, booking.razorpay_payment_id, booking.amount * 100, {
+      reason: 'admin_refund',
+      booking_ref: booking.booking_ref,
+    });
+    await client
+      .from('bookings')
+      .update({
+        status: 'refunded',
+        razorpay_refund_id: refund.id,
+        refunded_at: new Date().toISOString(),
+        refund_reason: 'admin_refund',
+      })
+      .eq('id', booking.id);
+
+    await sendRefundNotificationEmail({
+      to: booking.email,
+      name: booking.name,
+      bookingRef: booking.booking_ref,
+      amountRupees: booking.amount,
+      refundId: refund.id,
+    });
+
+    revalidatePath('/');
+    revalidatePath(`/events/${eventId}`);
+    revalidatePath(`/admin/events/${eventId}/bookings`);
+    redirect(`/admin/events/${eventId}/bookings?notice=refunded`);
+  } catch (error) {
+    console.error('Admin refund failed', error);
+    redirect(`/admin/events/${eventId}/bookings?notice=refund-failed`);
+  }
+}
+
+export type CheckInResult = {
+  ok: boolean;
+  message: string;
+  bookingRef?: string;
+  attendeeName?: string;
+  checkedInSlots?: number;
+  totalSlots?: number;
+};
+
+export async function checkInTicketAction(
+  eventId: string,
+  _prevState: CheckInResult | null,
+  formData: FormData,
+): Promise<CheckInResult> {
+  await requireAdmin();
+  const client = privilegedDataClient();
+  if (!client || !uuidPattern.test(eventId)) {
+    return { ok: false, message: 'Check-in service is unavailable.' };
+  }
+
+  const rawCode = readText(formData, 'ticket_code');
+  const count = Number(readText(formData, 'count') || '1');
+  if (!Number.isInteger(count) || count < 1 || count > 10) {
+    return { ok: false, message: 'Enter a slot count between 1 and 10.' };
+  }
+
+  const parsed = parseTicketInput(rawCode);
+  if (!parsed) {
+    return { ok: false, message: 'Enter a valid booking reference (MC-...) or paste a scanned QR ticket.' };
+  }
+
+  const { data: bookingRow } = await client
+    .from('bookings')
+    .select('name, public_token, status, slots, checked_in_slots')
+    .eq('event_id', eventId)
+    .ilike('booking_ref', parsed.bookingRef)
+    .maybeSingle<{
+      name: string;
+      public_token: string;
+      status: string;
+      slots: number;
+      checked_in_slots: number | null;
+    }>();
+
+  if (!bookingRow) {
+    return { ok: false, message: 'No booking found for this event with that reference.' };
+  }
+
+  if (parsed.signature && parsed.slotNumber) {
+    if (!verifyTicketSignature(parsed.bookingRef, bookingRow.public_token, parsed.slotNumber, parsed.signature)) {
+      return { ok: false, message: 'Invalid or tampered QR ticket signature.' };
+    }
+  }
+
+  if (bookingRow.status !== 'paid') {
+    return { ok: false, message: 'This booking is not in a paid/confirmed state.' };
+  }
+
+  if ((bookingRow.checked_in_slots ?? 0) >= bookingRow.slots) {
+    return { ok: false, message: `Rejected "${bookingRow.name}" already checked in.` };
+  }
+
+  const effectiveCount = parsed.slotNumber ? 1 : count;
+  let { data, error } = await client
+    .rpc('check_in_booking_ticket', {
+      p_event_id: eventId,
+      p_booking_ref: parsed.bookingRef,
+      p_count: effectiveCount,
+      p_slot_number: parsed.slotNumber ?? null,
+    })
+    .single<{
+      name: string;
+      booking_ref: string;
+      slots: number;
+      checked_in_slots: number;
+    }>();
+
+  // Fallback if migration 005 has not been applied yet (uses 3-arg RPC from 004).
+  if (error && (error.code === 'PGRST202' || error.code === '42883')) {
+    const fallback = await client
+      .rpc('check_in_booking_ticket', {
+        p_event_id: eventId,
+        p_booking_ref: parsed.bookingRef,
+        p_count: effectiveCount,
+      })
+      .single<{
+        name: string;
+        booking_ref: string;
+        slots: number;
+        checked_in_slots: number;
+      }>();
+    data = fallback.data;
+    error = fallback.error;
+  }
+
+  if (error || !data) {
+    if (error?.code === 'P0001' && error.message === 'already_checked_in') {
+      return { ok: false, message: `Rejected "${bookingRow.name}" already checked in.` };
+    }
+    const messages: Record<string, string> = {
+      booking_not_found: 'No booking found for this event with that reference.',
+      booking_not_paid: 'This booking is not in a paid/confirmed state.',
+      invalid_slot_number: 'This ticket slot number is invalid for this booking.',
+    };
+    return {
+      ok: false,
+      message: (error?.code === 'P0001' && messages[error.message]) || 'Could not check in ticket. Verify database migration 004/005.',
+    };
+  }
+
+  revalidatePath(`/admin/events/${eventId}/bookings`);
+  return {
+    ok: true,
+    message: `Checked in ${data.name} (${data.checked_in_slots} of ${data.slots} slots checked in).`,
+    bookingRef: data.booking_ref,
+    attendeeName: data.name,
+    checkedInSlots: data.checked_in_slots,
+    totalSlots: data.slots,
+  };
 }
